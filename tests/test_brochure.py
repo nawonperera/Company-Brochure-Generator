@@ -44,12 +44,33 @@ def _sample_verified_profile() -> VerifiedCompanyProfile:
 
 
 def test_build_verified_facts_filters_unverified_claims() -> None:
-    facts = brochure.build_verified_facts(_sample_verified_profile())
+    profile = _sample_verified_profile()
+    profile.tagline = VerifiedField(value="Automate everything", verified=True, citation="Automate everything")
+    profile.key_capabilities = [
+        VerifiedField(value="Fast setup", verified=True, citation="Fast setup"),
+        VerifiedField(value="[UNVERIFIED] Quantum AI", verified=False, citation=None),
+    ]
+    profile.target_audience = [
+        VerifiedField(value="Modern teams", verified=True, citation="modern teams"),
+    ]
+    profile.use_cases = [
+        VerifiedField(value="Workflow automation", verified=True, citation="Workflow automation"),
+    ]
+    profile.pricing_summary = "Starts at $50/mo."
+    profile.company_culture_and_careers = "Remote-first engineering culture."
+
+    facts = brochure.build_verified_facts(profile)
 
     assert facts["company_name"] == "Acme Corp"
+    assert facts["tagline"] == "Automate everything"
     assert [p["name"] for p in facts["core_products"]] == ["WidgetX", "RealNoPrice"]
     assert facts["core_products"][0]["price"] == "$50/mo"
     assert facts["core_products"][1]["price"] is None
+    assert facts["key_capabilities"] == ["Fast setup"]
+    assert facts["target_audience"] == ["Modern teams"]
+    assert facts["use_cases"] == ["Workflow automation"]
+    assert facts["pricing_summary"] == "Starts at $50/mo."
+    assert facts["company_culture_and_careers"] == "Remote-first engineering culture."
     assert facts["leadership_team"] == [{"name": "Jane Doe", "role": "CEO"}]
 
 

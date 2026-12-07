@@ -12,16 +12,22 @@ type VerifiedField = {
 
 type VerifiedCompanyProfile = {
   company_name: VerifiedField;
+  tagline?: VerifiedField | null;
   summary: string;
   core_products: {
     name: VerifiedField;
     description: string;
     price: VerifiedField | null;
   }[];
+  key_capabilities?: VerifiedField[];
+  target_audience?: VerifiedField[];
+  use_cases?: VerifiedField[];
+  pricing_summary?: string | null;
   leadership_team: {
     name: VerifiedField;
     role: string;
   }[];
+  company_culture_and_careers?: string | null;
 };
 
 type StreamEvent = {
@@ -106,7 +112,7 @@ function MarkdownPreview({ markdown }: { markdown: string }) {
 }
 
 export default function HomePage() {
-  const [url, setUrl] = useState("https://example.com");
+  const [url, setUrl] = useState("");
   const [logs, setLogs] = useState<string[]>([]);
   const [result, setResult] = useState<VerifiedCompanyProfile | null>(null);
   const [running, setRunning] = useState(false);
@@ -117,6 +123,46 @@ export default function HomePage() {
   const [brochureError, setBrochureError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"preview" | "raw">("preview");
   const [copied, setCopied] = useState(false);
+
+  const generateBrochureFromProfile = async (
+    profile: VerifiedCompanyProfile,
+    selectedTone: BrochureTone
+  ) => {
+    setGeneratingBrochure(true);
+    setBrochureError(null);
+    setCopied(false);
+    setLogs((prev) => [
+      ...prev,
+      `[brochure] Generating ${selectedTone} Markdown brochure...`,
+    ]);
+
+    try {
+      const response = await fetch(`${API_BASE}/brochure/from-profile`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile, tone: selectedTone }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.detail || `Request failed (${response.status})`);
+      }
+
+      const data: BrochureResult = await response.json();
+      setBrochure(data);
+      setLogs((prev) => [
+        ...prev,
+        `[brochure_done] Brochure ready (${data.markdown.length.toLocaleString()} chars).`,
+      ]);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to generate brochure.";
+      setBrochureError(message);
+      setLogs((prev) => [...prev, `[error] ${message}`]);
+    } finally {
+      setGeneratingBrochure(false);
+    }
+  };
 
   const handleExtract = () => {
     const trimmedUrl = url.trim();
@@ -143,6 +189,7 @@ export default function HomePage() {
         setResult(parsed.data);
         source.close();
         setRunning(false);
+        void generateBrochureFromProfile(parsed.data, tone);
       } else if (parsed.stage === "error") {
         finished = true;
         source.close();
@@ -162,33 +209,9 @@ export default function HomePage() {
     };
   };
 
-  const handleGenerateBrochure = async () => {
+  const handleGenerateBrochure = () => {
     if (!result) return;
-    setGeneratingBrochure(true);
-    setBrochureError(null);
-    setCopied(false);
-
-    try {
-      const response = await fetch(`${API_BASE}/brochure/from-profile`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile: result, tone }),
-      });
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        throw new Error(err.detail || `Request failed (${response.status})`);
-      }
-
-      const data: BrochureResult = await response.json();
-      setBrochure(data);
-    } catch (err) {
-      setBrochureError(
-        err instanceof Error ? err.message : "Failed to generate brochure."
-      );
-    } finally {
-      setGeneratingBrochure(false);
-    }
+    void generateBrochureFromProfile(result, tone);
   };
 
   const handleCopyMarkdown = async () => {
@@ -218,31 +241,45 @@ export default function HomePage() {
   };
 
   return (
-    <main className="mx-auto max-w-3xl p-8 space-y-6">
+    <main className="mx-auto w-full max-w-5xl p-8 space-y-6">
       <h1 className="text-2xl font-bold text-red-300">
         Web Intelligence Extractor
       </h1>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <input
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://company.com"
-          className="flex-1 rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white"
+          className="min-w-60 flex-1 rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white"
         />
+        <select
+          value={tone}
+          onChange={(e) => setTone(e.target.value as BrochureTone)}
+          aria-label="Brochure tone"
+          className="rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+        >
+          <option value="professional">Professional</option>
+          <option value="humorous">Humorous</option>
+          <option value="concise">Concise</option>
+        </select>
         <button
           onClick={handleExtract}
-          disabled={running}
+          disabled={running || generatingBrochure}
           className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
         >
-          {running ? "Running..." : "Extract"}
+          {running
+            ? "Extracting..."
+            : generatingBrochure
+              ? "Writing Brochure..."
+              : "Extract & Build Brochure"}
         </button>
       </div>
 
       <div className="rounded bg-zinc-900 p-4 text-sm text-green-400 space-y-1 min-h-12">
         {logs.length === 0 ? (
           <div className="text-zinc-500">
-            Enter a URL and click Extract to stream progress...
+            Enter a URL, choose a tone, and click Extract &amp; Build Brochure to stream progress...
           </div>
         ) : (
           logs.map((line, i) => <div key={i}>{line}</div>)
@@ -261,26 +298,13 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <select
-                value={tone}
-                onChange={(e) => setTone(e.target.value as BrochureTone)}
-                aria-label="Brochure tone"
-                className="rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
-              >
-                <option value="professional">Professional</option>
-                <option value="humorous">Humorous</option>
-                <option value="concise">Concise</option>
-              </select>
-
-              <button
-                onClick={handleGenerateBrochure}
-                disabled={generatingBrochure}
-                className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-              >
-                {generatingBrochure ? "Generating..." : "Generate Brochure"}
-              </button>
-            </div>
+            <button
+              onClick={handleGenerateBrochure}
+              disabled={generatingBrochure || running}
+              className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            >
+              {generatingBrochure ? "Generating..." : "Regenerate Brochure"}
+            </button>
           </div>
 
           {brochureError && (
@@ -295,19 +319,21 @@ export default function HomePage() {
                 <div className="flex gap-1 rounded bg-zinc-950 p-1 text-xs">
                   <button
                     onClick={() => setViewMode("preview")}
-                    className={`rounded px-2.5 py-1 ${viewMode === "preview"
+                    className={`rounded px-2.5 py-1 ${
+                      viewMode === "preview"
                         ? "bg-zinc-800 text-white"
                         : "text-zinc-400"
-                      }`}
+                    }`}
                   >
                     Preview
                   </button>
                   <button
                     onClick={() => setViewMode("raw")}
-                    className={`rounded px-2.5 py-1 ${viewMode === "raw"
+                    className={`rounded px-2.5 py-1 ${
+                      viewMode === "raw"
                         ? "bg-zinc-800 text-white"
                         : "text-zinc-400"
-                      }`}
+                    }`}
                   >
                     Raw Markdown
                   </button>
