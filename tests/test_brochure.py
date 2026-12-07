@@ -1,0 +1,78 @@
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+import pytest
+from extractor import brochure
+from extractor.validator import VerifiedCompanyProfile, VerifiedField
+
+
+def _sample_verified_profile() -> VerifiedCompanyProfile:
+    return VerifiedCompanyProfile(
+        company_name=VerifiedField(
+            value="Acme Corp",
+            verified=True,
+            citation="Acme Corp builds WidgetX starting at $50/mo.",
+        ),
+        summary="Acme Corp builds WidgetX for modern teams.",
+        core_products=[
+            {
+                "name": {"value": "WidgetX", "verified": True, "citation": "builds WidgetX"},
+                "description": "Main product",
+                "price": {"value": "$50/mo", "verified": True, "citation": "starting at $50/mo"},
+            },
+            {
+                "name": {"value": "RealNoPrice", "verified": True, "citation": "RealNoPrice"},
+                "description": "Second product",
+                "price": {"value": "[UNVERIFIED] $999", "verified": False, "citation": None},
+            },
+            {
+                "name": {"value": "[UNVERIFIED] GhostApp", "verified": False, "citation": None},
+                "description": "Invented product",
+                "price": None,
+            },
+        ],
+        leadership_team=[
+            {
+                "name": {"value": "Jane Doe", "verified": True, "citation": "CEO Jane Doe"},
+                "role": "CEO",
+            },
+            {
+                "name": {"value": "[UNVERIFIED] Fake Person", "verified": False, "citation": None},
+                "role": "CTO",
+            },
+        ],
+    )
+
+
+def test_build_verified_facts_filters_unverified_claims() -> None:
+    facts = brochure.build_verified_facts(_sample_verified_profile())
+
+    assert facts["company_name"] == "Acme Corp"
+    assert [p["name"] for p in facts["core_products"]] == ["WidgetX", "RealNoPrice"]
+    assert facts["core_products"][0]["price"] == "$50/mo"
+    assert facts["core_products"][1]["price"] is None
+    assert facts["leadership_team"] == [{"name": "Jane Doe", "role": "CEO"}]
+
+
+def test_strip_code_fences_removes_markdown_wrapper() -> None:
+    wrapped = "```markdown\n# Acme Corp\n\nGreat products.\n```"
+    assert brochure._strip_code_fences(wrapped) == "# Acme Corp\n\nGreat products."
+
+
+@pytest.mark.asyncio
+async def test_generate_brochure_returns_clean_markdown(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_response = SimpleNamespace(
+        choices=[
+            SimpleNamespace(
+                message=SimpleNamespace(content="```markdown\n# Acme Corp\n\n## Overview\nBuilds WidgetX.\n```")
+            )
+        ]
+    )
+    mock_create = AsyncMock(return_value=fake_response)
+    monkeypatch.setattr(brochure._client.chat.completions, "create", mock_create)
+
+    result = await brochure.generate_brochure(_sample_verified_profile(), tone="concise")
+
+    assert result.company_name == "Acme Corp"
+    assert result.tone == "concise"
+    assert result.markdown == "# Acme Corp\n\n## Overview\nBuilds WidgetX."
+    mock_create.assert_awaited_once()

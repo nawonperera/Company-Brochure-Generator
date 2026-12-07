@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 from extractor.ai_parser import extract_profile
 from extractor.crawler import crawl,extract_visible_text, fetch_rendered, fetch_static, validate_public_url
@@ -7,7 +7,12 @@ from extractor.validator import VerifiedCompanyProfile, verify_profile
 from extractor.comparator import ComparisonMatrix, compare_companies
 from fastapi.middleware.cors import CORSMiddleware
 import json
+import re
 from collections.abc import AsyncGenerator
+from fastapi.middleware.cors import CORSMiddleware
+from extractor.brochure import BrochureResult, BrochureTone, generate_brochure
+from extractor.comparator import ComparisonMatrix, compare_companies
+
 
 app = FastAPI(title="Web Intelligence Extractor")
 
@@ -28,6 +33,21 @@ class ExtractRequest(BaseModel):
 class CompareRequest(BaseModel):
     url_a: str
     url_b: str
+
+
+class BrochureRequest(BaseModel):
+    url: str
+    tone: BrochureTone = "professional"
+
+
+class BrochureFromProfileRequest(BaseModel):
+    profile: VerifiedCompanyProfile
+    tone: BrochureTone = "professional"
+
+
+def _safe_filename(company_name: str) -> str:
+    slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", company_name.strip().lower()).strip("-")
+    return f"{slug or 'company'}-brochure.md"
 
 @app.get("/health")
 def health() -> dict[str, str]:
@@ -51,6 +71,34 @@ async def compare_two_companies(req: CompareRequest) -> ComparisonMatrix:
         return await compare_companies(req.url_a, req.url_b)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/brochure", response_model=BrochureResult)
+async def create_brochure(req: BrochureRequest) -> BrochureResult:
+    try:
+        raw_text = await crawl(req.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    profile = await extract_profile(raw_text)
+    verified = verify_profile(profile, raw_text)
+    return await generate_brochure(verified, tone=req.tone)
+
+
+@app.post("/brochure/from-profile", response_model=BrochureResult)
+async def create_brochure_from_profile(req: BrochureFromProfileRequest) -> BrochureResult:
+    return await generate_brochure(req.profile, tone=req.tone)
+
+
+@app.post("/brochure/export")
+async def export_brochure_markdown(req: BrochureRequest) -> Response:
+    result = await create_brochure(req)
+    filename = _safe_filename(result.company_name)
+    return Response(
+        content=result.markdown,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 @app.get("/extract/stream")
 async def stream_extract(url: str = Query(...)) -> StreamingResponse: #Query(...) → Tells FastAPI this value must come from the URL query parameters. (...) → Required parameter. The user must provide it.
