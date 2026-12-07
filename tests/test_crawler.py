@@ -22,3 +22,7 @@ def test_extract_visible_text_removes_scripts() -> None:
     assert "alert" not in text
     assert "Acme" in text
     assert "Hello" in text
+
+
+def test_validate_public_url_strips_whitespace() -> None:
+    assert validate_public_url("  https://example.com  ") == "https://example.com"

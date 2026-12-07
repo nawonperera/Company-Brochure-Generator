@@ -15,6 +15,7 @@ MIN_TEXT_LENGTH = 300
 
 def validate_public_url(url: str) -> str:
     """Block non-HTTP(S) schemes and private/internal IPs (SSRF protection)."""
+    url = url.strip()
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ValueError(f"Invalid URL: {url}")
