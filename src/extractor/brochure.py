@@ -113,10 +113,7 @@ def _strip_code_fences(text: str) -> str:
     return stripped
 
 
-async def generate_brochure(
-    profile: VerifiedCompanyProfile,
-    tone: BrochureTone = "professional",
-) -> BrochureResult:
+async def generate_brochure(profile: VerifiedCompanyProfile,tone: BrochureTone = "professional") -> BrochureResult:
     """Generate a Markdown company brochure grounded strictly in verified profile facts."""
     facts = build_verified_facts(profile)
     tone_instruction = TONE_INSTRUCTIONS[tone]
