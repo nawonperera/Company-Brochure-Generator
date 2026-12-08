@@ -2,12 +2,11 @@ import json
 import re
 from collections.abc import AsyncGenerator
 from urllib.parse import urlparse
-
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
-
+from config import settings
 from extractor.ai_parser import extract_profile
 from extractor.brochure import BrochureResult, BrochureTone, generate_brochure
 from extractor.comparator import ComparisonMatrix, compare_companies
@@ -29,7 +28,7 @@ app = FastAPI(title="Web Intelligence Extractor")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=settings.cors_origins_list,
     allow_methods=["*"],
     allow_headers=["*"],
 )

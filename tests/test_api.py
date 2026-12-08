@@ -2,6 +2,7 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 from api import main as api_main
+from config import Settings
 from extractor.ai_parser import CompanyProfile
 from extractor.brochure import BrochureResult
 from extractor.validator import VerifiedCompanyProfile, VerifiedField
@@ -130,3 +131,23 @@ async def test_post_brochure_export_returns_markdown_file(monkeypatch: pytest.Mo
     assert response.headers["content-type"].startswith("text/markdown")
     assert response.headers["content-disposition"] == 'attachment; filename="acme-corp-brochure.md"'
     assert response.text == "# Acme Corp\n\n## Overview\nBuilds WidgetX."
+
+
+@pytest.mark.asyncio
+async def test_health_endpoint_returns_ok() -> None:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=api_main.app),
+        base_url="http://test",
+    ) as client:
+        response = await client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_settings_parses_cors_origins() -> None:
+    s = Settings(
+        GOOGLE_API_KEY="test-key",  # pyright: ignore[reportCallIssue]
+        CORS_ORIGINS="https://app.example.com, https://www.example.com ",
+    )
+    assert s.cors_origins_list == ["https://app.example.com", "https://www.example.com"]
