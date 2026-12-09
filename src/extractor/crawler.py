@@ -2,7 +2,6 @@ import asyncio
 import ipaddress
 import socket
 from urllib.parse import urljoin, urlparse
-
 import httpx
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright

@@ -111,7 +111,7 @@ async def export_brochure_markdown(req: BrochureRequest) -> Response:
     )
 
 @app.get("/extract/stream")
-async def stream_extract(url: str = Query(...)) -> StreamingResponse:  # Query(...) -> required query parameter.
+async def stream_extract(url: str = Query(...)) -> StreamingResponse:  # Query(...) → Tells FastAPI this value must come from the URL query parameters. (...) → Required parameter. The user must provide it.
 
     async def event_generator() -> AsyncGenerator[str, None]:
         try:

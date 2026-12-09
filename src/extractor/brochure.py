@@ -1,9 +1,7 @@
 import json
 from typing import Any, Literal
-
 from openai import AsyncOpenAI
 from pydantic import BaseModel
-
 from config import settings
 from extractor.validator import VerifiedCompanyProfile
 

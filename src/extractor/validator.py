@@ -1,7 +1,5 @@
 import re
-
 from pydantic import BaseModel, Field
-
 from extractor.ai_parser import CompanyProfile
 
 
