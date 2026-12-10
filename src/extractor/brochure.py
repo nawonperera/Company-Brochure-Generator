@@ -1,7 +1,9 @@
 import json
 from typing import Any, Literal
+
 from openai import AsyncOpenAI
 from pydantic import BaseModel
+
 from config import settings
 from extractor.validator import VerifiedCompanyProfile
 
@@ -76,9 +78,7 @@ def build_verified_facts(profile: VerifiedCompanyProfile) -> dict[str, Any]:
     verified_audience = [
         item.value for item in profile.target_audience if item.verified
     ]
-    verified_use_cases = [
-        item.value for item in profile.use_cases if item.verified
-    ]
+    verified_use_cases = [item.value for item in profile.use_cases if item.verified]
 
     return {
         "company_name": _clean_unverified_prefix(profile.company_name.value),
@@ -111,7 +111,9 @@ def _strip_code_fences(text: str) -> str:
     return stripped
 
 
-async def generate_brochure(profile: VerifiedCompanyProfile,tone: BrochureTone = "professional") -> BrochureResult:
+async def generate_brochure(
+    profile: VerifiedCompanyProfile, tone: BrochureTone = "professional"
+) -> BrochureResult:
     """Generate a Markdown company brochure grounded strictly in verified profile facts."""
     facts = build_verified_facts(profile)
     tone_instruction = TONE_INSTRUCTIONS[tone]

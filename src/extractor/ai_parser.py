@@ -1,12 +1,15 @@
 import instructor
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
+
 from config import settings
 
 
 class ProductItem(BaseModel):
     name: str = Field(description="Exact name of the product or service from the text")
-    description: str = Field(description="Clear 1-2 sentence summary grounded in the source text")
+    description: str = Field(
+        description="Clear 1-2 sentence summary grounded in the source text"
+    )
     price: str | None = Field(
         default=None,
         description="Exact price string if stated in text (e.g. '$50/mo'), else null",

@@ -2,6 +2,7 @@ import asyncio
 import ipaddress
 import socket
 from urllib.parse import urljoin, urlparse
+
 import httpx
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright
@@ -88,7 +89,13 @@ def validate_public_url(url: str) -> str:
             continue
         ip_str = raw_ip.split("%")[0]
         ip = ipaddress.ip_address(ip_str)
-        if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast):
+        if (
+            ip.is_private
+            or ip.is_loopback
+            or ip.is_link_local
+            or ip.is_reserved
+            or ip.is_multicast
+        ):
             raise ValueError(f"Blocked unsafe IP address {ip} for URL {url}")
 
     return url
@@ -107,7 +114,9 @@ def extract_relevant_links(html: str, base_url: str, max_links: int = 4) -> list
     soup = BeautifulSoup(html, "html.parser")
     base_parsed = urlparse(base_url)
     base_host = (base_parsed.hostname or "").lower()
-    base_clean = f"{base_parsed.scheme}://{base_parsed.netloc}{base_parsed.path.rstrip('/')}"
+    base_clean = (
+        f"{base_parsed.scheme}://{base_parsed.netloc}{base_parsed.path.rstrip('/')}"
+    )
 
     scored: dict[str, tuple[int, int]] = {}
     for tag in soup.find_all("a", href=True):
@@ -205,7 +214,9 @@ async def fetch_subpages(urls: list[str]) -> list[tuple[str, str]]:
 
 def combine_page_texts(pages: list[tuple[str, str]]) -> str:
     """Format crawled pages into one labeled document for extraction & citation."""
-    return "\n\n---\n\n".join(f"[Source: {page_url}]\n{page_text}" for page_url, page_text in pages)
+    return "\n\n---\n\n".join(
+        f"[Source: {page_url}]\n{page_text}" for page_url, page_text in pages
+    )
 
 
 async def crawl(url: str, max_subpages: int = 4) -> str:
