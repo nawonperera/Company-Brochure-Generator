@@ -114,7 +114,9 @@ def extract_relevant_links(html: str, base_url: str, max_links: int = 4) -> list
     soup = BeautifulSoup(html, "html.parser")
     base_parsed = urlparse(base_url)
     base_host = (base_parsed.hostname or "").lower()
-    base_clean = f"{base_parsed.scheme}://{base_parsed.netloc}{base_parsed.path.rstrip('/')}"
+    base_clean = (
+        f"{base_parsed.scheme}://{base_parsed.netloc}{base_parsed.path.rstrip('/')}"
+    )
 
     scored: dict[str, tuple[int, int]] = {}
     for tag in soup.find_all("a", href=True):
@@ -212,7 +214,9 @@ async def fetch_subpages(urls: list[str]) -> list[tuple[str, str]]:
 
 def combine_page_texts(pages: list[tuple[str, str]]) -> str:
     """Format crawled pages into one labeled document for extraction & citation."""
-    return "\n\n---\n\n".join(f"[Source: {page_url}]\n{page_text}" for page_url, page_text in pages)
+    return "\n\n---\n\n".join(
+        f"[Source: {page_url}]\n{page_text}" for page_url, page_text in pages
+    )
 
 
 async def crawl(url: str, max_subpages: int = 4) -> str:

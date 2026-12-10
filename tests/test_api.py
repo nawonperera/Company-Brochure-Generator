@@ -1,6 +1,8 @@
 from unittest.mock import AsyncMock
+
 import httpx
 import pytest
+
 from api import main as api_main
 from config import Settings
 from extractor.ai_parser import CompanyProfile
@@ -10,7 +12,9 @@ from extractor.validator import VerifiedCompanyProfile, VerifiedField
 
 def _sample_verified() -> VerifiedCompanyProfile:
     return VerifiedCompanyProfile(
-        company_name=VerifiedField(value="Acme Corp", verified=True, citation="Acme Corp"),
+        company_name=VerifiedField(
+            value="Acme Corp", verified=True, citation="Acme Corp"
+        ),
         summary="Acme Corp builds WidgetX.",
         core_products=[],
         leadership_team=[],
@@ -19,11 +23,17 @@ def _sample_verified() -> VerifiedCompanyProfile:
 
 @pytest.mark.asyncio
 async def test_post_brochure_returns_json(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(api_main, "crawl", AsyncMock(return_value="Acme Corp builds WidgetX."))
+    monkeypatch.setattr(
+        api_main, "crawl", AsyncMock(return_value="Acme Corp builds WidgetX.")
+    )
     monkeypatch.setattr(
         api_main,
         "extract_profile",
-        AsyncMock(return_value=CompanyProfile(company_name="Acme Corp", summary="Acme Corp builds WidgetX.")),
+        AsyncMock(
+            return_value=CompanyProfile(
+                company_name="Acme Corp", summary="Acme Corp builds WidgetX."
+            )
+        ),
     )
     monkeypatch.setattr(
         api_main,
@@ -69,7 +79,9 @@ async def test_post_brochure_blocks_unsafe_url() -> None:
 
 
 @pytest.mark.asyncio
-async def test_post_brochure_from_profile_skips_crawl(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_post_brochure_from_profile_skips_crawl(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     mock_crawl = AsyncMock()
     monkeypatch.setattr(api_main, "crawl", mock_crawl)
     monkeypatch.setattr(
@@ -99,12 +111,20 @@ async def test_post_brochure_from_profile_skips_crawl(monkeypatch: pytest.Monkey
 
 
 @pytest.mark.asyncio
-async def test_post_brochure_export_returns_markdown_file(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(api_main, "crawl", AsyncMock(return_value="Acme Corp builds WidgetX."))
+async def test_post_brochure_export_returns_markdown_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        api_main, "crawl", AsyncMock(return_value="Acme Corp builds WidgetX.")
+    )
     monkeypatch.setattr(
         api_main,
         "extract_profile",
-        AsyncMock(return_value=CompanyProfile(company_name="Acme Corp", summary="Acme Corp builds WidgetX.")),
+        AsyncMock(
+            return_value=CompanyProfile(
+                company_name="Acme Corp", summary="Acme Corp builds WidgetX."
+            )
+        ),
     )
     monkeypatch.setattr(
         api_main,
@@ -129,7 +149,10 @@ async def test_post_brochure_export_returns_markdown_file(monkeypatch: pytest.Mo
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/markdown")
-    assert response.headers["content-disposition"] == 'attachment; filename="acme-corp-brochure.md"'
+    assert (
+        response.headers["content-disposition"]
+        == 'attachment; filename="acme-corp-brochure.md"'
+    )
     assert response.text == "# Acme Corp\n\n## Overview\nBuilds WidgetX."
 
 

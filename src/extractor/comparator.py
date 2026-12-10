@@ -1,8 +1,10 @@
 import asyncio
 import json
+
 import instructor
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
+
 from config import settings
 from extractor.ai_parser import extract_profile
 from extractor.crawler import crawl
@@ -10,7 +12,9 @@ from extractor.validator import VerifiedCompanyProfile, verify_profile
 
 
 class FeatureComparison(BaseModel):
-    dimension: str = Field(description="Category compared, e.g. Pricing, Target Audience, Core Strength")
+    dimension: str = Field(
+        description="Category compared, e.g. Pricing, Target Audience, Core Strength"
+    )
     company_a_summary: str
     company_b_summary: str
 
@@ -19,8 +23,9 @@ class ComparisonMatrix(BaseModel):
     company_a_name: str
     company_b_name: str
     comparison_rows: list[FeatureComparison]
-    key_differentiator: str = Field(description="Main strategic difference grounded in the two profiles")
-
+    key_differentiator: str = Field(
+        description="Main strategic difference grounded in the two profiles"
+    )
 
 
 _client = instructor.from_openai(

@@ -3,7 +3,9 @@ from extractor.validator import verify_profile
 
 
 def test_verify_profile_flags_hallucinations() -> None:
-    raw = "Acme Corp builds WidgetX starting at $50/mo. Leadership: Kamal Karunathilake."
+    raw = (
+        "Acme Corp builds WidgetX starting at $50/mo. Leadership: Kamal Karunathilake."
+    )
     profile = CompanyProfile(
         company_name="Acme Corp",
         summary="Builds WidgetX.",

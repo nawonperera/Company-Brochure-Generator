@@ -76,8 +76,12 @@ def verify_profile(profile: CompanyProfile, raw_text: str) -> VerifiedCompanyPro
         tagline=_verify_value(profile.tagline, raw_text) if profile.tagline else None,
         summary=profile.summary,
         core_products=verified_products,
-        key_capabilities=[_verify_value(item, raw_text) for item in profile.key_capabilities],
-        target_audience=[_verify_value(item, raw_text) for item in profile.target_audience],
+        key_capabilities=[
+            _verify_value(item, raw_text) for item in profile.key_capabilities
+        ],
+        target_audience=[
+            _verify_value(item, raw_text) for item in profile.target_audience
+        ],
         use_cases=[_verify_value(item, raw_text) for item in profile.use_cases],
         pricing_summary=profile.pricing_summary,
         leadership_team=verified_leaders,

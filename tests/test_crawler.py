@@ -1,9 +1,7 @@
 import pytest
-from extractor.crawler import (
-    extract_relevant_links,
-    extract_visible_text,
-    validate_public_url,
-)
+
+from extractor.crawler import (extract_relevant_links, extract_visible_text,
+                               validate_public_url)
 
 
 @pytest.mark.parametrize(
@@ -21,7 +19,9 @@ def test_validate_public_url_blocks_unsafe_targets(bad_url: str) -> None:
 
 
 def test_extract_visible_text_removes_scripts() -> None:
-    html = "<html><body><script>alert(1)</script><h1>Acme</h1><p>Hello</p></body></html>"
+    html = (
+        "<html><body><script>alert(1)</script><h1>Acme</h1><p>Hello</p></body></html>"
+    )
     text = extract_visible_text(html)
     assert "alert" not in text
     assert "Acme" in text
@@ -48,4 +48,10 @@ def test_extract_relevant_links_filters_and_ranks() -> None:
     assert "https://example.com/about" in links
     assert "https://example.com/pricing" in links
     assert "https://example.com/careers" in links
-    assert all("privacy" not in u and "terms" not in u and "otherdomain" not in u and ".pdf" not in u for u in links)
+    assert all(
+        "privacy" not in u
+        and "terms" not in u
+        and "otherdomain" not in u
+        and ".pdf" not in u
+        for u in links
+    )
