@@ -113,6 +113,25 @@ def test_strip_code_fences_removes_markdown_wrapper() -> None:
     assert brochure._strip_code_fences(wrapped) == "# Acme Corp\n\nGreat products."
 
 
+"""==Notes==
+        @pytest.mark.asyncio is a decorator from the pytest-asyncio  
+        plugin.
+        It tells pytest that the test function is asynchronous       
+        (defined
+        with `async def`) and should be run inside an asyncio event  
+        loop,
+        allowing you to use `await` inside your test.
+"""
+"""==Notes==
+    `monkeypatch: pytest.MonkeyPatch` is a built-in pytest fixture   
+    passed into the test function, with a type annotation.           
+    - `monkeypatch` lets you safely replace or modify functions,     
+    attributes, environment variables, or dictionary items during a  
+    test (for example, faking an API call), and automatically        
+    restores them after the test finishes.
+    - `pytest.MonkeyPatch` is the type hint for IDE autocomplete and 
+    static type checkers.
+    """
 @pytest.mark.asyncio
 async def test_generate_brochure_returns_clean_markdown(
     monkeypatch: pytest.MonkeyPatch,
